@@ -1,0 +1,132 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>KOUININE GIS | نظام المعلومات الجغرافية</title>
+<style>
+:root{--bg:#f3f6f9;--panel:#fff;--ink:#172536;--muted:#64748b;--line:#dce4ec;--accent:#176b87}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font-family:Tahoma,Arial,sans-serif}
+header{background:#12364b;color:white;padding:18px 22px;display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap}
+header h1{font-size:21px;margin:0 0 5px}header p{margin:0;color:#d2e2eb;font-size:12px}
+main{display:grid;grid-template-columns:290px 1fr;gap:14px;padding:14px;max-width:1600px;margin:auto}
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:14px;box-shadow:0 2px 8px #18334b0a}
+h2{font-size:15px;margin:0 0 12px}.muted{color:var(--muted);font-size:12px;line-height:1.7}
+.layer{display:flex;align-items:center;gap:8px;margin:9px 0;font-size:13px}.layer input{accent-color:var(--accent)}
+.dot{width:11px;height:11px;border-radius:50%;display:inline-block}
+button,.filebtn{border:0;border-radius:8px;background:var(--accent);color:#fff;padding:9px 12px;font-size:12px;cursor:pointer}
+button.secondary,.filebtn.secondary{background:#e8eef3;color:#20384a}
+button.danger{background:#a53e3e}.actions{display:flex;flex-wrap:wrap;gap:7px;margin-top:10px}
+input,select{width:100%;padding:9px;border:1px solid var(--line);border-radius:8px;background:white;margin:5px 0 10px;font:13px Tahoma}
+label{font-size:12px;color:#435568}
+#map{width:100%;height:550px;border:1px solid var(--line);border-radius:10px;background:#f8fbfc;display:block}
+.stats{display:grid;grid-template-columns:repeat(4,1fr);gap:9px;margin-bottom:12px}
+.stat{padding:11px;border:1px solid var(--line);border-radius:9px;background:#fbfdff}.stat b{display:block;font-size:20px}.stat span{font-size:11px;color:var(--muted)}
+.toolbar{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-bottom:10px}.toolbar input{max-width:270px;margin:0}
+table{width:100%;border-collapse:collapse;font-size:12px}th,td{padding:9px;border-bottom:1px solid var(--line);text-align:right}th{background:#f4f7fa}
+.tablewrap{overflow:auto;max-height:280px}.status{margin-top:10px;padding:10px;border-radius:8px;background:#fff7e6;color:#77531b;font-size:12px;line-height:1.7}
+footer{text-align:center;color:var(--muted);font-size:11px;padding:10px}
+@media(max-width:850px){
+ main{grid-template-columns:1fr;padding:8px;gap:8px}
+ header{padding:14px 12px}
+ .stats{grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}
+ #map{height:360px}
+ .panel{padding:10px}
+ button,.filebtn{min-height:42px;padding:10px 13px;font-size:13px}
+ input,select{min-height:42px;font-size:16px}
+ .toolbar{gap:6px}
+ .toolbar input{max-width:100%;width:100%}
+ .tablewrap{max-height:260px}
+}
+@media(max-width:420px){#map{height:310px}.stat b{font-size:18px}header h1{font-size:19px}}
+</style>
+</head>
+<body>
+<header><div><h1>KOUININE GIS</h1><p>نظام المعلومات الجغرافية وإدارة الشبكات والتجهيزات والعقار – بلدية كوينين</p></div><div style="font-size:12px">نسخة مكتبية مستقلة تعمل دون اتصال بالإنترنت</div></header>
+<main>
+<aside class="panel">
+<h2>طبقات الخريطة</h2><div id="layers"></div>
+<hr style="border:0;border-top:1px solid var(--line);margin:14px 0">
+<h2>إضافة معلم أو تجهيز</h2>
+<label>اسم المعلم</label><input id="name" placeholder="مثال: مدرسة أو مسجد">
+<label>التصنيف</label><select id="type">
+<option value="CENTRE">مركز / معلم مرجعي</option><option value="MOSQUE">مسجد</option><option value="SCHOOL">مدرسة</option><option value="HEALTH">صحة</option><option value="ADMIN">إدارة</option><option value="SPORT">رياضة</option><option value="CULTURE">ثقافة</option><option value="OTHER">أخرى</option></select>
+<label>خط العرض Latitude</label><input id="lat" type="number" step="0.000001" placeholder="33.40">
+<label>خط الطول Longitude</label><input id="lon" type="number" step="0.000001" placeholder="6.82">
+<button onclick="addFeature()">إضافة إلى الخريطة</button>
+<div class="status">الإحداثيات الأولية هي نقاط منشورة في الخرائط العامة. لا تمثل حدود البلدية أو مسارات الشبكات أو حدود الملكيات.</div>
+</aside>
+<section>
+<div class="stats">
+<div class="stat"><b id="nall">7</b><span>عدد المعالم المسجلة</span></div>
+<div class="stat"><b id="nmosque">1</b><span>مساجد</span></div>
+<div class="stat"><b id="nschool">1</b><span>مدارس</span></div>
+<div class="stat"><b>24</b><span>طبقة تنظيمية</span></div>
+</div>
+<div class="panel">
+<div class="toolbar"><h2 style="margin:0">الخريطة التفاعلية</h2><span style="flex:1"></span><input id="search" placeholder="ابحث باسم المعلم..." oninput="render()"><button class="secondary" onclick="fitView()">إظهار الكل</button></div>
+<canvas id="map" aria-label="خريطة مواقع المعالم"></canvas>
+<p class="muted">عرض موضعي للنقاط المتاحة في قاعدة البيانات الحالية، وليس خريطة مساحية مكتملة. انقر على نقطة لعرض بياناتها.</p>
+</div>
+<div class="panel" style="margin-top:12px">
+<div class="toolbar"><h2 style="margin:0">سجل المعالم</h2><span style="flex:1"></span><button onclick="exportCSV()">تصدير CSV</button><button class="secondary" onclick="exportDXF()">تصدير DXF</button></div>
+<div class="tablewrap"><table><thead><tr><th>الرمز</th><th>الاسم</th><th>التصنيف</th><th>خط العرض</th><th>خط الطول</th><th>الحالة</th></tr></thead><tbody id="rows"></tbody></table></div>
+</div>
+</section>
+</main>
+<footer>KOUININE GIS – نسخة أولية محلية | البيانات غير الرسمية يجب مطابقتها مع الجهات المختصة</footer>
+<script>
+const layerDefs=[
+["CENTRE","مركز ومعالم مرجعية","#475569"],["MOSQUE","المساجد","#15803d"],["SCHOOL","المدارس","#2563eb"],["HEALTH","الصحة","#db2777"],["ADMIN","الإدارة","#64748b"],["SPORT","الرياضة","#ea580c"],["CULTURE","الثقافة","#7c3aed"],["OTHER","أخرى","#0891b2"],
+["ROADS","الطرق","#6b7280"],["AEP","مياه الشرب","#0284c7"],["ASS","الصرف الصحي","#92400e"],["RAIN","مياه الأمطار","#06b6d4"],["ELEC_MT","كهرباء متوسط","#dc2626"],["ELEC_BT","كهرباء منخفض","#f97316"],["LIGHT_CABLE","إنارة بالكابل","#eab308"],["LIGHT_SOLAR","إنارة شمسية","#a3a300"],["GAS","الغاز","#16a34a"],["TELECOM","الاتصالات","#9333ea"],["PARCELS","القطع العقارية","#64748b"],["BUILDINGS","المباني","#9ca3af"],["ISLANDS","الجزيرات","#ca8a04"],["GREEN","المساحات الخضراء","#22c55e"],["BOUNDARY","حدود البلدية","#111827"],["ENTRANCES","المداخل","#0f766e"]];
+let data=[
+{id:"POI-001",name:"مركز كوينين",type:"CENTRE",lat:33.40379,lon:6.82645,status:"موقع مرجعي منشور"},
+{id:"POI-002",name:"مستشفى كوينين",type:"HEALTH",lat:33.40367,lon:6.82602,status:"موقع منشور"},
+{id:"POI-003",name:"مسجد أبو بكر الصديق",type:"MOSQUE",lat:33.40469,lon:6.82547,status:"موقع منشور"},
+{id:"POI-004",name:"مكتبة الرائد",type:"CULTURE",lat:33.40667,lon:6.82605,status:"موقع منشور"},
+{id:"POI-005",name:"مقر بلدية كوينين",type:"ADMIN",lat:33.40923,lon:6.82418,status:"موقع منشور"},
+{id:"POI-006",name:"ابتدائية الشهيد أحمد مولاتي",type:"SCHOOL",lat:33.40971,lon:6.82551,status:"موقع منشور"},
+{id:"POI-007",name:"الملعب البلدي كوينين",type:"SPORT",lat:33.40355,lon:6.80841,status:"موقع منشور"}
+];
+let visible=new Set(layerDefs.map(x=>x[0]));
+const $=id=>document.getElementById(id);
+$("layers").innerHTML=layerDefs.map(x=>`<label class="layer"><input type="checkbox" checked onchange="toggleLayer('${x[0]}',this.checked)"><i class="dot" style="background:${x[2]}"></i>${x[1]}</label>`).join("");
+function toggleLayer(k,v){v?visible.add(k):visible.delete(k);render()}
+function color(t){return (layerDefs.find(x=>x[0]===t)||layerDefs[0])[2]}
+function resizeCanvas(){let c=$("map"),r=c.getBoundingClientRect();c.width=r.width*devicePixelRatio;c.height=r.height*devicePixelRatio;let x=c.getContext("2d");x.scale(devicePixelRatio,devicePixelRatio)}
+function render(){
+ resizeCanvas();let c=$("map"),ctx=c.getContext("2d"),w=c.clientWidth,h=c.clientHeight;
+ ctx.fillStyle="#f8fbfc";ctx.fillRect(0,0,w,h);
+ ctx.strokeStyle="#e6edf2";ctx.lineWidth=1;for(let x=0;x<w;x+=40){ctx.beginPath();ctx.moveTo(x,0);ctx.lineTo(x,h);ctx.stroke()}for(let y=0;y<h;y+=40){ctx.beginPath();ctx.moveTo(0,y);ctx.lineTo(w,y);ctx.stroke()}
+ let q=$("search").value.trim().toLowerCase(),items=data.filter(f=>visible.has(f.type)&&(!q||f.name.toLowerCase().includes(q)));
+ if(!items.length){ctx.fillStyle="#64748b";ctx.font="14px Tahoma";ctx.fillText("لا توجد نتائج ظاهرة",20,30)}
+ let minLat=Math.min(...data.map(x=>x.lat))-.0008,maxLat=Math.max(...data.map(x=>x.lat))+.0008,minLon=Math.min(...data.map(x=>x.lon))-.001,maxLon=Math.max(...data.map(x=>x.lon))+.001;
+ const px=f=>({x:35+(f.lon-minLon)/(maxLon-minLon)*(w-70),y:30+(maxLat-f.lat)/(maxLat-minLat)*(h-60)});
+ items.forEach(f=>{let p=px(f);ctx.beginPath();ctx.fillStyle=color(f.type);ctx.arc(p.x,p.y,7,0,Math.PI*2);ctx.fill();ctx.strokeStyle="#fff";ctx.lineWidth=2;ctx.stroke();ctx.font="11px Tahoma";ctx.fillStyle="#263746";ctx.fillText(f.name,p.x+10,p.y-9)});
+ $("rows").innerHTML=items.map(f=>`<tr><td>${f.id}</td><td>${f.name}</td><td>${f.type}</td><td>${f.lat.toFixed(6)}</td><td>${f.lon.toFixed(6)}</td><td>${f.status}</td></tr>`).join("");
+ $("nall").textContent=data.length;$("nmosque").textContent=data.filter(x=>x.type==="MOSQUE").length;$("nschool").textContent=data.filter(x=>x.type==="SCHOOL").length;
+}
+function fitView(){render()}
+function addFeature(){
+ let name=$("name").value.trim(),type=$("type").value,lat=Number($("lat").value),lon=Number($("lon").value);
+ if(!name||!Number.isFinite(lat)||!Number.isFinite(lon)||lat< -90||lat>90||lon< -180||lon>180){alert("أدخل الاسم وإحداثيات صحيحة.");return}
+ data.push({id:"POI-"+String(data.length+1).padStart(3,"0"),name,type,lat,lon,status:"أضيف يدوياً – يحتاج تحقق"});$("name").value="";$("lat").value="";$("lon").value="";render();
+}
+function download(name,content,type){
+ if(window.AndroidBridge && window.AndroidBridge.saveFile){
+   let blob=new Blob([content],{type}),reader=new FileReader();
+   reader.onload=()=>{let b64=String(reader.result).split(",")[1];window.AndroidBridge.saveFile(name,b64,type)};
+   reader.readAsDataURL(blob);return;
+ }
+ let a=document.createElement("a"),b=new Blob([content],{type});
+ a.href=URL.createObjectURL(b);a.download=name;a.click();
+ setTimeout(()=>URL.revokeObjectURL(a.href),1500);
+}
+function exportCSV(){let lines=[["id","name","type","latitude","longitude","status"],...data.map(f=>[f.id,f.name,f.type,f.lat,f.lon,f.status])];download("Kouinine_GIS_points.csv","\ufeff"+lines.map(r=>r.map(v=>'"'+String(v).replaceAll('"','""')+'"').join(",")).join("\n"),"text/csv;charset=utf-8")}
+function exportDXF(){
+ let s=["0","SECTION","2","ENTITIES"];
+ data.forEach(f=>{let x=f.lon*100000,y=f.lat*100000;s.push("0","POINT","8",f.type,"10",x,"20",y,"30","0","0","TEXT","8",f.type,"10",x+20,"20",y+20,"30","0","40","15","1",f.name)});
+ s.push("0","ENDSEC","0","EOF");download("Kouinine_GIS_points.dxf",s.join("\n"),"application/dxf");
+}
+window.addEventListener("resize",render);render();
+</script>
+</body></html>
