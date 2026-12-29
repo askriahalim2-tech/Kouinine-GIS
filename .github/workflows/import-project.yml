@@ -1,0 +1,32 @@
+
+name: Import KOUININE GIS Project
+
+on:
+  push:
+    paths:
+      - project.zip
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  import:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Extract project
+        run: |
+          unzip -q project.zip -d extracted
+          cp -a extracted/KOUININE_GIS_Android_Project/. .
+          rm project.zip
+          rm -rf extracted
+
+      - name: Save project files
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A
+          git commit -m "Import KOUININE GIS Android project" || exit 0
+          git push
